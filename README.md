@@ -121,6 +121,19 @@ The project uses a structured release flow to ensure stability:
 | **Data** | *Configurable* (Default: `/var/lib/data/pbs`) | `/var/lib/proxmox-backup` |
 | **Logs** | *Configurable* (Default: `/var/log/pbs`) | `/var/log/proxmox-backup` |
 
+### 🩺 Login Fails with the Correct Password
+The web UI only says that the login failed. The reason is in the log (use the name of your own container):
+
+```bash
+docker exec proxmox-backup-server tail /var/log/proxmox-backup/api/auth.log
+```
+
+| Log message | Cause | Fix |
+| :--- | :--- | :--- |
+| `path "/run/proxmox-backup/shmem" is not on tmpfs` | `/run` is not a tmpfs mount. PBS keeps its shared memory there and refuses every login without it. | Recreate the container with `--tmpfs /run`, or with the `tmpfs` entry from [`docker-compose.yml`](docker-compose.yml). The volumes can stay. |
+| `open tmpfile in "/run/proxmox-backup/shmem" failed` | The kernel of the host is older than 3.11, [reported on Synology models with kernel 3.10](https://github.com/ayufan/pve-backup-server-dockerfiles/issues/23). | No container setting solves this. Use a host with a newer kernel. |
+| `user account disabled or expired` | The realm "Linux PAM standard authentication" was selected, and `admin` does not exist there. | Select the realm "Proxmox Backup authentication server". |
+
 ---
 
 ## 🔄 CI/CD Pipeline
